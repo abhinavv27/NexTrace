@@ -98,6 +98,21 @@ def create_case_from_alert(
     if not alert:
         raise HTTPException(status_code=404, detail="Alert not found")
 
+    # Check if a case already exists for this alert
+    existing_evidence = db.query(CaseEvidence).filter(
+        CaseEvidence.event_id == alert_id,
+        CaseEvidence.evidence_type == "alert"
+    ).first()
+    
+    if existing_evidence:
+        case = db.query(InvestigationCase).filter(InvestigationCase.id == existing_evidence.case_id).first()
+        if case:
+            return {
+                "message": "Case already exists for this alert",
+                "case_id": str(case.id),
+                "case_number": case.case_number,
+            }
+
     case = InvestigationCase(
         title=f"Case from alert: {alert.event_type}",
         severity=alert.severity,
@@ -105,6 +120,7 @@ def create_case_from_alert(
         status="open",
         risk_score=alert.risk_score,
         case_number=f"TG-{uuid.uuid4().hex[:8].upper()}",
+        primary_account_id=alert.entity_id if alert.entity_type == "account" else None,
     )
     db.add(case)
     # Flush now so the DB assigns case.id; the evidence row below needs the

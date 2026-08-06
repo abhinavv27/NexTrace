@@ -43,6 +43,10 @@ class CaseDetailResponse(BaseModel):
     assigned_to: str | None = None
     evidence: list[dict] = []
     notes: list[dict] = []
+    linked_accounts: list[dict] = []
+    alert_count: int = 0
+    account_count: int = 0
+    total_volume: float = 0.0
     created_at: datetime
     updated_at: datetime | None = None
 

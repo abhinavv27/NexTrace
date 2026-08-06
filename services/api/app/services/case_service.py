@@ -124,6 +124,16 @@ class CaseService:
     ) -> CaseDetailResponse:
         evidence = CaseService.get_evidence(str(case.id), db)
         notes = CaseService.get_notes(str(case.id), db)
+        
+        alert_count = sum(1 for e in evidence if e.evidence_type == "alert")
+        account_count = 1 if case.primary_account_id else 0
+        linked_accounts = []
+        if case.primary_account_id:
+            from app.models.account import Account
+            account = db.query(Account).filter(Account.id == case.primary_account_id).first()
+            if account:
+                linked_accounts.append({"id": str(account.id), "risk": account.risk_level})
+        
         return CaseDetailResponse(
             id=str(case.id),
             case_number=case.case_number,
@@ -136,6 +146,10 @@ class CaseService:
             assigned_to=str(case.assigned_to) if case.assigned_to else None,
             evidence=[{"id": str(e.id), "type": e.evidence_type, "description": e.description} for e in evidence],
             notes=[{"id": str(n.id), "content": n.content, "created_at": n.created_at.isoformat()} for n in notes],
+            linked_accounts=linked_accounts,
+            alert_count=alert_count,
+            account_count=account_count,
+            total_volume=0.0,
             created_at=case.created_at,
             updated_at=case.updated_at,
         )
