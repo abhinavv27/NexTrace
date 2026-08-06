@@ -92,7 +92,7 @@ export default function AccountPage() {
                 <div>
                   <p className="text-sm text-slate-500">Incoming Value</p>
                   <p className="text-2xl font-bold text-green-400 mt-1">
-                    ${(metrics.incoming_value || 0).toLocaleString()}
+                    ₹{(metrics.incoming_value || 0).toLocaleString()}
                   </p>
                 </div>
                 <ArrowDownRight className="text-green-400" size={20} />
@@ -103,7 +103,7 @@ export default function AccountPage() {
                 <div>
                   <p className="text-sm text-slate-500">Outgoing Value</p>
                   <p className="text-2xl font-bold text-red-400 mt-1">
-                    ${(metrics.outgoing_value || 0).toLocaleString()}
+                    ₹{(metrics.outgoing_value || 0).toLocaleString()}
                   </p>
                 </div>
                 <ArrowUpRight className="text-red-400" size={20} />
@@ -196,7 +196,7 @@ export default function AccountPage() {
               { key: "id", header: "TX ID", render: (t: any) => <span className="font-mono text-xs text-slate-700">{t.id?.slice(0, 16)}...</span> },
               { key: "source", header: "Source", render: (t: any) => <span className="text-xs text-slate-500">{t.source_account?.slice(0, 12)}...</span> },
               { key: "destination", header: "Destination", render: (t: any) => <span className="text-xs text-slate-500">{t.destination_account?.slice(0, 12)}...</span> },
-              { key: "amount", header: "Amount", render: (t: any) => <span className="text-sm font-medium text-slate-800">${(t.amount || 0).toLocaleString()}</span> },
+              { key: "amount", header: "Amount", render: (t: any) => <span className="text-sm font-medium text-slate-800">₹{(t.amount || 0).toLocaleString()}</span> },
               { key: "timestamp", header: "Date", render: (t: any) => <span className="text-xs text-slate-500">{t.timestamp ? new Date(t.timestamp).toLocaleDateString() : "-"}</span> },
             ]}
             data={transactions}

@@ -41,7 +41,7 @@ function Row({ tx }: { tx: Tx }) {
       <span className={`w-20 shrink-0 truncate ${tx.flag ? "text-red-300" : "text-slate-300"}`}>{tx.from}</span>
       <ArrowRight className={`h-3 w-3 shrink-0 ${tx.flag ? "text-red-400/70" : "text-slate-600"}`} />
       <span className={`w-20 shrink-0 truncate ${tx.flag ? "text-red-300" : "text-slate-300"}`}>{tx.to}</span>
-      <span className={`ml-auto shrink-0 tabular-nums ${tx.flag ? "text-red-300" : "text-slate-400"}`}>${tx.amt}</span>
+      <span className={`ml-auto shrink-0 tabular-nums ${tx.flag ? "text-red-300" : "text-slate-400"}`}>₹{tx.amt}</span>
       <span className="w-5 shrink-0">
         {tx.flag && <AlertTriangle className="h-3.5 w-3.5 text-red-400" />}
       </span>

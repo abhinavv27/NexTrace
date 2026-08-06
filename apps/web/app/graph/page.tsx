@@ -161,7 +161,7 @@ export default function GraphPage() {
                 nodeColor={(node: any) => getNodeColor(node)}
                 linkColor={(link: any) => getLinkColor(link, muleMode)}
                 nodeLabel={(node: any) => node.label || node.id}
-                linkLabel={(link: any) => `$${link.value?.toLocaleString() || ""}`}
+                linkLabel={(link: any) => `₹${link.value?.toLocaleString() || ""}`}
                 onNodeClick={(node: any) => setSelectedNode(node)}
                 width={dimensions.width}
                 height={dimensions.height}
@@ -261,7 +261,7 @@ export default function GraphPage() {
                 {selectedNode.risk && <Badge variant={selectedNode.risk.toLowerCase()} className="mt-2">{selectedNode.risk}</Badge>}
                 {selectedNode.value && (
                   <p className="text-xs text-slate-500 mt-1">
-                    Volume: ${Number(selectedNode.value).toLocaleString()}
+                    Volume: ₹{Number(selectedNode.value).toLocaleString()}
                   </p>
                 )}
               </div>

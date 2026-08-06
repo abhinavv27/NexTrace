@@ -267,7 +267,7 @@ def get_account_graph(
         edges.append({
             "source": sender_id,
             "target": receiver_id,
-            "label": f"{txn.amount} {txn.currency or ''}",
+            "label": f"₹{txn.amount}",
             "metadata": {
                 "transaction_id": str(txn.id),
                 "amount": txn.amount,

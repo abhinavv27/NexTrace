@@ -107,6 +107,9 @@ def create_case_from_alert(
         case_number=f"TG-{uuid.uuid4().hex[:8].upper()}",
     )
     db.add(case)
+    # Flush now so the DB assigns case.id; the evidence row below needs the
+    # persisted case id as its FK, and it is not available until the insert.
+    db.flush()
     evidence = CaseEvidence(
         case_id=case.id,
         event_id=alert.id,
@@ -116,8 +119,8 @@ def create_case_from_alert(
     db.add(evidence)
 
     try:
-        # Single transaction: case + evidence are committed atomically so a
-        # failure on one does not leave the other in a half-persisted state.
+        # Single commit: case + evidence persist atomically so a failure on
+        # one does not leave the other in a half-persisted state.
         db.commit()
     except Exception:
         db.rollback()

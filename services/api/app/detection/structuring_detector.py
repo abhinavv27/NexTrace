@@ -60,7 +60,7 @@ class StructuringDetector(BaseDetector):
         reason_codes = [
             {
                 "code": "STRUCTURING",
-                "description": f"{window_tx_count} transfers just below ${self.threshold} threshold within {window_time} (total: ${round(window_total, 2)}).",
+                "description": f"{window_tx_count} transfers just below ₹{self.threshold} threshold within {window_time} (total: ₹{round(window_total, 2)}).",
                 "severity": round(score, 2),
                 "source_transaction_ids": tx_ids,
             }

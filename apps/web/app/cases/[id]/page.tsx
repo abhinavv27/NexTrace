@@ -226,7 +226,7 @@ export default function CaseDetailPage() {
                 <div className="flex justify-between">
                   <span className="text-slate-500">Total Volume</span>
                   <span className="text-slate-800">
-                    ${(caseData?.total_volume || 0).toLocaleString()}
+                    ₹{(caseData?.total_volume || 0).toLocaleString()}
                   </span>
                 </div>
                 <div className="flex justify-between">

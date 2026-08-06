@@ -186,7 +186,7 @@ export default function ReportPage() {
                       </div>
                       <div className="flex-1 pb-3">
                         <p className="text-sm text-slate-800">
-                          ${(tx.amount || 0).toLocaleString()} — {tx.source_account} → {tx.destination_account}
+                          ₹{(tx.amount || 0).toLocaleString()} — {tx.source_account} → {tx.destination_account}
                         </p>
                         <p className="text-xs text-slate-500">
                           {tx.timestamp ? new Date(tx.timestamp).toLocaleString() : ""}
