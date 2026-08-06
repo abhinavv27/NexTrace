@@ -6,7 +6,7 @@ We welcome contributions! This document outlines the process for contributing to
 
 1. Fork the repository
 2. Clone your fork: `git clone https://github.com/your-username/trailguard-ai.git`
-3. Set up the development environment: `docker compose up -d --build`
+3. Set up the development environment: install dependencies per the README Quick Start (no Docker required)
 4. Create a feature branch: `git checkout -b feature/my-feature`
 
 ## Development Workflow

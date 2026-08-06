@@ -214,7 +214,7 @@ npm run dev
 
 > **Demo login:** `analyst@trailguard.ai` / `demo1234`  ·  admin: `admin@trailguard.ai` / `admin1234`
 
-Prefer containers? `docker compose up` brings the stack up together.
+Prefer one-command startup? `start.sh` (Linux/macOS) or `start.ps1` (Windows) launches both servers.
 
 ---
 
@@ -285,7 +285,8 @@ TrailGuard/
 │           ├── models/               # SQLAlchemy models
 │           └── db/seed.py            # Synthetic-dataset seeder
 ├── data/synthetic/                   # Labelled sample transaction dataset
-└── docker-compose.yml
+├── start.sh / start.ps1              # One-command local launchers
+└── docs/                             # PRD, TRD, architecture, deployment
 ```
 
 <details>

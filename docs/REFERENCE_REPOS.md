@@ -50,7 +50,7 @@ TrailGuard AI is original work. The following repositories provided **conceptual
 
 - **URL**: https://github.com/VaibhaviPatel105/CORAL
 - **Inspiration**: Development workflow orchestration and multi-service coordination.
-- **Applied**: Docker Compose service orchestration, development workflow scripts.
+- **Applied**: Service orchestration concepts, development workflow scripts.
 
 ---
 

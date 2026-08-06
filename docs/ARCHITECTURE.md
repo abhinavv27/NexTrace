@@ -172,7 +172,7 @@ Transaction Data
 
 2. **In-process Graph Analysis**: NetworkX runs in the same process as FastAPI. For the scale of synthetic data (thousands of transactions), this is sufficient. A future version could add Memgraph/Neo4j for larger datasets.
 
-3. **Monorepo with Docker Compose**: Single repository simplifies development. Docker Compose ensures consistent environment across machines.
+3. **Monorepo with local dev**: Single repository simplifies development. Simple local tooling (`start.sh` / `start.ps1`) keeps the environment consistent without container orchestration.
 
 4. **Synthetic Data First**: Built for demo and evaluation with realistic synthetic data. Real deployment would connect to actual banking data sources.
 

@@ -8,7 +8,7 @@ TrailGuard AI follows a **three-tier monorepo architecture**:
 - **Backend API**: FastAPI (Python 3.12) with SQLAlchemy + Alembic
 - **Database**: PostgreSQL 16
 - **Graph Engine**: NetworkX (in-process graph analysis)
-- **Orchestration**: Docker Compose for local development and deployment
+- **Orchestration**: Local processes via `start.sh` / `start.ps1` for development
 
 ```
 ┌─────────────┐     ┌──────────────┐     ┌────────────┐
@@ -39,7 +39,6 @@ TrailGuard AI follows a **three-tier monorepo architecture**:
 | Database | PostgreSQL 16 | JSONB for flexible evidence storage, robust transaction support |
 | Graph Analysis | NetworkX | Python-native graph algorithms, sufficient for deterministic detection |
 | Auth | JWT + bcrypt | Stateless auth, no session store needed |
-| Containerization | Docker Compose | Consistent dev/prod parity, minimal infrastructure requirements |
 
 ## 3. Monorepo Structure
 
@@ -117,12 +116,12 @@ trailguard-ai/
 ## 7. Deployment Architecture
 
 ### Local Development
-- Docker Compose with three services: `db`, `api`, `web`
+- Run the API (`uvicorn app.main:app --reload --port 8000`) and frontend (`npm run dev`) as local processes
 - Hot-reload on both API (uvicorn --reload) and frontend (Next.js dev)
-- PostgreSQL with persistent volume
+- SQLite with automatic schema creation / Alembic migrations
 
 ### Production (Target)
 - **Database**: Managed PostgreSQL (Railway, Fly.io, or AWS RDS)
-- **API**: Containerized FastAPI on Railway/Fly.io
+- **API**: FastAPI service on Railway/Fly.io
 - **Frontend**: Static export or server on Vercel
 - **File Storage**: Local or S3-compatible for report files

@@ -1,6 +1,8 @@
 # TrailGuard AI — Deployment Guide
 
-## Local Development (No-Docker)
+> **Note:** Docker is not used. The stack runs as local processes using SQLite (zero configuration). See the README Quick Start for the fastest setup.
+
+## Local Development
 
 ### Prerequisites
 - Node.js 18+
@@ -54,10 +56,10 @@ Or use the convenience launchers:
 
 ```bash
 # API health
-curl http://localhost:8000/health
+curl http://localhost:8000/api/v1/health
 
-# Database connectivity (via API)
-curl http://localhost:8000/health/db
+# Readiness (DB connectivity)
+curl http://localhost:8000/api/v1/ready
 
 # Frontend
 curl http://localhost:3000
@@ -167,7 +169,7 @@ DATABASE_URL=postgresql://user:password@host:5432/trailguard
 
 | Endpoint | Description |
 |----------|-------------|
-| `GET /health` | API server status |
-| `GET /health/db` | Database connectivity check |
+| `GET /api/v1/health` | API server status |
+| `GET /api/v1/ready` | Database connectivity + readiness check |
 
-Returns `{"status": "healthy"}` or `{"status": "unhealthy"}` with appropriate HTTP status codes.
+Returns `{"status": "healthy"}` / `{"status": "ready"}` with appropriate HTTP status codes.

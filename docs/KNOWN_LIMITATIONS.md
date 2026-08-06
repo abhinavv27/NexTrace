@@ -41,7 +41,7 @@ This means:
 
 ## 5. Single-Region Deployment by Default
 
-The default Docker Compose configuration is designed for **single-region, single-instance deployment**:
+The default single-instance deployment is designed for **single-region, single-instance operation**:
 
 - No built-in horizontal scaling (multiple API replicas require additional configuration)
 - No cross-region replication for PostgreSQL

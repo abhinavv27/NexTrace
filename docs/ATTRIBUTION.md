@@ -33,7 +33,6 @@ TrailGuard AI was conceptually inspired by the following projects. See [REFERENC
 
 ### Infrastructure
 - PostgreSQL 16 — Database (PostgreSQL License)
-- Docker & Docker Compose — Containerization (Apache 2.0)
 - Python 3.12 — Runtime (PSF License)
 - Node.js 20 — Runtime (MIT License)
 

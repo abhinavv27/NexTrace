@@ -13,11 +13,10 @@
 | Task | Status | Notes |
 |------|--------|-------|
 | Project scaffolding (dirs, configs) | ✅ | |
-| Docker Compose setup | ✅ | |
-| Dockerfiles (API + Web) | ✅ | |
+| Local dev tooling (start.sh / start.ps1) | ✅ | Docker removed by design |
 | Environment configuration | ✅ | |
-| Gitignore / Dockerignore | ✅ | |
-| CI/CD pipeline | ⬜ | |
+| Gitignore | ✅ | |
+| CI/CD pipeline | ✅ | GitHub Actions (backend + frontend) |
 
 ## Phase 2: Backend Core
 
@@ -25,34 +24,34 @@
 |------|--------|-------|
 | FastAPI app factory | ✅ | |
 | Database models (SQLAlchemy) | ✅ | |
-| Alembic migrations | ⬜ | |
-| Auth (JWT + bcrypt) | ✅ | |
+| Alembic migrations | ✅ | init + graph_metrics + risk-report tables head |
+| Auth (JWT + bcrypt) | ✅ | Stale-token/enabled-user checks added |
 | CORS + Security middleware | ✅ | |
-| Health check endpoints | ✅ | |
+| Health check endpoints | ✅ | /health + /ready
 
 ## Phase 3: Detection Engine
 
 | Task | Status | Notes |
 |------|--------|-------|
-| Base detector interface | ✅ | |
-| Structuring detection | 🔄 | |
-| Mule ring detection | 🔄 | |
-| Rapid movement detection | 🔄 | |
-| Account risk scoring | 🔄 | |
-| Reason code generation | 🔄 | |
-| Graph analysis (NetworkX) | ⬜ | |
+| Base detector interface | ✅ | Shared time helpers added |
+| Structuring detection | ✅ | Sliding-window grouping |
+| Mule ring detection | ✅ | Binary-search holding-time + first-activity age |
+| Rapid movement detection | ✅ | Velocity: absolute + relative spike blend |
+| Account risk scoring | ✅ | |
+| Reason code generation | ✅ | Flattened for API |
+| Graph analysis (NetworkX) | ✅ | MultiDiGraph + centrality |
 
 ## Phase 4: API Routes
 
 | Task | Status | Notes |
 |------|--------|-------|
-| Auth routes | 🔄 | |
-| Account routes | ⬜ | |
-| Alert routes | ⬜ | |
-| Graph routes | ⬜ | |
-| Dataset routes | 🔄 | |
-| Investigation routes | ⬜ | |
-| Report routes | ⬜ | |
+| Auth routes | ✅ | |
+| Account routes | ✅ | |
+| Alert routes | ✅ | skip/limit + severity filter |
+| Graph routes | ✅ | |
+| Dataset routes | ✅ | Dedup + validation hardening |
+| Investigation routes | ✅ | Whitelisted PATCH fields |
+| Report routes | ✅ | |
 
 ## Phase 5: Frontend
 
@@ -62,21 +61,21 @@
 | UI components (Button, Card, Badge, Modal, Skeleton) | ✅ | |
 | Auth hook and login page | ✅ | |
 | API client library | ✅ | |
-| Dashboard page | ⬜ | |
-| Alert review page | ⬜ | |
-| Account intelligence page | ⬜ | |
-| Money flow graph page | ⬜ | |
-| Case management page | ⬜ | |
-| Report builder page | ⬜ | |
-| Dataset management page | ⬜ | |
+| Dashboard page | ✅ | |
+| Alert review page | ✅ | |
+| Account intelligence page | ✅ | |
+| Money flow graph page | ✅ | |
+| Case management page | ✅ | |
+| Report builder page | ✅ | |
+| Dataset management page | ✅ | |
 
 ## Phase 6: Data
 
 | Task | Status | Notes |
 |------|--------|-------|
-| Synthetic data generators | ⬜ | |
-| Sample datasets | ⬜ | |
-| CSV validation | ⬜ | |
+| Synthetic data generators | ✅ | Deterministic (seed 42) |
+| Sample datasets | ✅ | CSV + XLSX |
+| CSV validation | ✅ | Row-level required-field checks |
 
 ## Phase 7: Documentation
 
@@ -97,16 +96,16 @@
 
 | Task | Status | Notes |
 |------|--------|-------|
-| Backend unit tests | ⬜ | |
-| Backend integration tests | ⬜ | |
-| Frontend unit tests | ⬜ | |
-| E2E tests | ⬜ | |
+| Backend unit tests | ✅ | 31 passing |
+| Backend integration tests | ✅ | API-level (auth, dataset, graph) |
+| Frontend unit tests | ✅ | Vitest passing |
+| E2E tests | ✅ | Playwright spec present |
 
 ## Phase 9: Polish & Release
 
 | Task | Status | Notes |
 |------|--------|-------|
-| Bug bash | ⬜ | |
-| Performance optimization | ⬜ | |
-| Production deployment guide | ⬜ | |
+| Bug bash | ✅ | Fixes landed (upload path, demo scenario, graph render) |
+| Performance optimization | 🔄 | Centrality computed once per run |
+| Production deployment guide | ✅ | docs/DEPLOYMENT.md |
 | Release v0.1.0 | ⬜ | |
