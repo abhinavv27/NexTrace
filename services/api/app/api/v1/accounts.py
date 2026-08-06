@@ -84,7 +84,11 @@ def get_account(
     evidence = []
     if assessment:
         reasons_data = assessment.reason_codes_json or {}
-        reasons_list = reasons_data.get("reasons", []) if isinstance(reasons_data, dict) else reasons_data
+        reasons_list = (
+            reasons_data.get("reasons", [])
+            if isinstance(reasons_data, dict)
+            else reasons_data
+        )
         if isinstance(reasons_list, list):
             for reason in reasons_list:
                 sev = reason.get("severity", 0.0) if isinstance(reason, dict) else 0.0
@@ -160,6 +164,25 @@ def get_account_transactions(
     )
 
 
+def _reason_codes(reason_codes_json) -> list:
+    """reason codes are stored as {"reasons": [{"code": ..., "description": ...}]};
+    flatten to a list of strings for the API response."""
+    if not reason_codes_json:
+        return []
+    reasons = (
+        reason_codes_json.get("reasons", [])
+        if isinstance(reason_codes_json, dict)
+        else reason_codes_json
+    )
+    codes = []
+    for r in reasons if isinstance(reasons, list) else []:
+        if isinstance(r, dict):
+            codes.append(r.get("code") or r.get("description") or "")
+        else:
+            codes.append(str(r))
+    return [c for c in codes if c]
+
+
 @router.get("/{account_id}/risk", response_model=AccountRiskResponse)
 def get_account_risk(
     account_id: str,
@@ -197,7 +220,7 @@ def get_account_risk(
         }
         if assessment
         else None,
-        reason_codes=assessment.reason_codes_json if assessment else [],
+        reason_codes=_reason_codes(assessment.reason_codes_json) if assessment else [],
     )
 
 

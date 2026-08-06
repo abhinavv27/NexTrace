@@ -1,6 +1,6 @@
 """Transaction velocity detection."""
 import logging
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Dict, List, Optional
 
 from app.detection.base_detector import BaseDetector
@@ -56,11 +56,29 @@ class VelocityDetector(BaseDetector):
                 j += 1
             max_in_window = max(max_in_window, i - j + 1)
 
-        now = timestamps[-1]
-        window_start = now - timedelta(hours=self.velocity_window_hours)
-        recent_count = max_in_window
-        tx_per_hour = max_in_window / max(self.velocity_window_hours, 0.1)
-        velocity_score = min(tx_per_hour / self.max_tx_per_hour, 1.0)
+        peak_per_hour = max_in_window / max(self.velocity_window_hours, 0.1)
+
+        # Absolute component: the busiest window against a fixed cap.
+        absolute_component = min(peak_per_hour / self.max_tx_per_hour, 1.0)
+
+        # Relative component: the busiest window against the account's OWN
+        # baseline rate. A consistently busy account is not a velocity
+        # anomaly even if its peak is high; a low-volume account that bursts
+        # is. Fixed-rate caps alone flagged every busy account as a spike.
+        span_hours = max(
+            (timestamps[-1] - timestamps[0]).total_seconds() / 3600,
+            self.velocity_window_hours,
+        )
+        baseline_per_hour = len(timestamps) / span_hours
+        if baseline_per_hour > 0:
+            spike_ratio = peak_per_hour / baseline_per_hour
+            spike_component = min(spike_ratio / 5.0, 1.0)
+        else:
+            spike_component = 1.0 if peak_per_hour > 0 else 0.0
+
+        velocity_score = min(
+            0.5 * absolute_component + 0.5 * spike_component, 1.0
+        )
 
         reason_codes = []
         source_tx_ids = []
@@ -70,7 +88,7 @@ class VelocityDetector(BaseDetector):
                 tx.get("id", "")
                 for tx in transactions
                 if self._parse_ts(tx.get("timestamp", "")) is not None
-                and self._parse_ts(tx.get("timestamp", "")) >= window_start
+                and self._parse_ts(tx.get("timestamp", "")) >= timestamps[-1] - timedelta(hours=self.velocity_window_hours)
             ][:10]
             source_tx_ids.extend(recent_tx_ids)
 
@@ -82,7 +100,8 @@ class VelocityDetector(BaseDetector):
             reason_codes.append(
                 {
                     "code": "HIGH_VELOCITY",
-                    "description": f"Unusually high transfer velocity: {recent_count} transactions in {time_str}.",
+                    "description": f"Unusually high transfer velocity: {max_in_window} transactions in {time_str} "
+                    f"({round(baseline_per_hour, 2)}/h baseline).",
                     "severity": round(velocity_score, 2),
                     "source_transaction_ids": recent_tx_ids,
                 }
@@ -94,14 +113,3 @@ class VelocityDetector(BaseDetector):
             "source_transaction_ids": list(set(source_tx_ids)),
             "version": self.version,
         }
-
-    def _parse_ts(self, ts_str: str) -> Optional[datetime]:
-        if not ts_str:
-            return None
-        try:
-            return datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-        except (ValueError, AttributeError):
-            try:
-                return datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S")
-            except (ValueError, TypeError):
-                return None

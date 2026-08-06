@@ -1,6 +1,5 @@
 """Structuring/smurfing detection."""
 import logging
-from datetime import datetime
 from typing import Dict, List, Optional
 
 from app.detection.base_detector import BaseDetector
@@ -77,35 +76,32 @@ class StructuringDetector(BaseDetector):
     def _find_structuring_windows(
         self, near_threshold: List[Dict]
     ) -> List[List[Dict]]:
-        """Group near-threshold transactions into time windows."""
-        sorted_tx = sorted(
-            near_threshold,
-            key=lambda tx: self._parse_ts(tx.get("timestamp", "")) or datetime.min,
-        )
+        """Group near-threshold transactions into candidate time windows.
+
+        Uses a true sliding window over the sorted timestamps: every group of
+        transactions that falls entirely within ``time_window_hours`` is a
+        candidate, so a smurfing burst is caught regardless of whether the
+        first transaction in the burst landed hours earlier (the old
+        first-anchored greedy window missed those patterns).
+        """
+        parsed = []
+        for tx in near_threshold:
+            ts = self._parse_ts(tx.get("timestamp", ""))
+            if ts:
+                parsed.append((ts, tx))
+        parsed.sort(key=lambda e: e[0])
 
         windows = []
-        current_window = []
-
-        for tx in sorted_tx:
-            ts = self._parse_ts(tx.get("timestamp", ""))
-            if not ts:
-                continue
-
-            if not current_window:
-                current_window.append(tx)
-            else:
-                window_start = self._parse_ts(
-                    current_window[0].get("timestamp", "")
-                )
-                if window_start and (ts - window_start).total_seconds() <= self.time_window_hours * 3600:
-                    current_window.append(tx)
-                else:
-                    if len(current_window) >= self.min_near_threshold:
-                        windows.append(current_window)
-                    current_window = [tx]
-
-        if len(current_window) >= self.min_near_threshold:
-            windows.append(current_window)
+        n = len(parsed)
+        j = 0
+        for i in range(n):
+            while (
+                parsed[i][0] - parsed[j][0]
+            ).total_seconds() > self.time_window_hours * 3600:
+                j += 1
+            window_txs = [tx for _, tx in parsed[j : i + 1]]
+            if len(window_txs) >= self.min_near_threshold:
+                windows.append(window_txs)
 
         return windows
 
@@ -136,14 +132,3 @@ class StructuringDetector(BaseDetector):
             return 1.0
         hours = delta.total_seconds() / 3600
         return max(0, 1 - hours / self.time_window_hours)
-
-    def _parse_ts(self, ts_str: str) -> Optional[datetime]:
-        if not ts_str:
-            return None
-        try:
-            return datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-        except (ValueError, AttributeError):
-            try:
-                return datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S")
-            except (ValueError, TypeError):
-                return None

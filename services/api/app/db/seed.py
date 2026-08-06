@@ -48,10 +48,10 @@ def seed_database():
         if os.path.exists(csv_path):
             print(f"Loading synthetic data from {csv_path}...")
             import csv
+            account_cache = {}
             with open(csv_path, "r") as f:
                 reader = csv.DictReader(f)
                 tx_count = 0
-                seen_refs = set()  # autoflush=False, so dedup accounts in-memory
                 for row in reader:
                     # Check if dataset exists
                     dataset = db.query(Dataset).filter(Dataset.filename == "synthetic_seed").first()
@@ -68,26 +68,32 @@ def seed_database():
                         db.add(dataset)
                         db.flush()
 
-                    # Create account refs
-                    for acc_ref in [row["sender_account_id"], row["receiver_account_id"]]:
-                        if acc_ref not in seen_refs:
-                            seen_refs.add(acc_ref)
+                    # Create account refs, keyed by external ref so transactions
+                    # can reference the real Account.id UUIDs (FK target).
+                    for col, age_col in [
+                        ("sender_account_id", "sender_account_age_days"),
+                        ("receiver_account_id", "receiver_account_age_days"),
+                    ]:
+                        acc_ref = row[col]
+                        if acc_ref not in account_cache:
                             account = Account(
                                 dataset_id=dataset.id,
                                 external_account_ref=acc_ref,
                                 masked_account_ref=acc_ref[:4] + "****" + acc_ref[-4:] if len(acc_ref) > 8 else acc_ref,
-                                country=row.get("sender_country", "US"),
-                                account_age_days=int(row.get("sender_account_age_days", 365)),
+                                country=row.get("sender_country" if "sender" in col else "receiver_country", "US"),
+                                account_age_days=int(row.get(age_col, 365)),
                             )
                             db.add(account)
+                            db.flush()
+                            account_cache[acc_ref] = account.id
 
-                    # Create transaction
+                    # Create transaction, linking accounts via their stored ids
                     tx = Transaction(
                         dataset_id=dataset.id,
                         external_transaction_ref=row["transaction_id"],
                         timestamp=datetime.fromisoformat(row["timestamp"]) if "T" in row.get("timestamp", "") else datetime.strptime(row["timestamp"], "%Y-%m-%d %H:%M:%S"),
-                        sender_account_id=row["sender_account_id"],
-                        receiver_account_id=row["receiver_account_id"],
+                        sender_account_id=account_cache.get(row["sender_account_id"], ""),
+                        receiver_account_id=account_cache.get(row["receiver_account_id"], ""),
                         amount=float(row["amount"]),
                         currency=row.get("currency", "USD"),
                         channel=row.get("channel", "online"),
@@ -104,9 +110,16 @@ def seed_database():
 
                 if dataset:
                     dataset.row_count = tx_count
-                    dataset.status = "analyzed"
+                    dataset.status = "uploaded"
 
             print(f"  Loaded {tx_count} synthetic transactions")
+
+            if dataset and tx_count > 0:
+                db.commit()
+                from app.services.dataset_service import DatasetService
+                print("  Running detection engine on synthetic data...")
+                processed = DatasetService.process_dataset(dataset.id, db)
+                print(f"  Analysis finished (status: {processed.status})")
         else:
             print(f"  Synthetic data not found at {csv_path} (optional, can generate later)")
 

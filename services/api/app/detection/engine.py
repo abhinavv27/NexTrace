@@ -3,8 +3,10 @@ Risk Engine - combines multiple detectors into a unified risk score.
 """
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+
+from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +29,9 @@ class RiskResult:
     reason_codes: List[Dict[str, Any]] = field(default_factory=list)
     source_transaction_ids: List[str] = field(default_factory=list)
     detector_versions: Dict[str, str] = field(default_factory=dict)
-    analysis_timestamp: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    analysis_timestamp: str = field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
 
 
 def determine_risk_level(score: float) -> str:
@@ -121,12 +125,15 @@ class RiskEngine:
         if not ts_str:
             return None
         try:
-            return datetime.fromisoformat(str(ts_str).replace("Z", "+00:00"))
+            ts = datetime.fromisoformat(str(ts_str).replace("Z", "+00:00"))
         except (ValueError, AttributeError):
             try:
-                return datetime.strptime(str(ts_str), "%Y-%m-%d %H:%M:%S")
+                ts = datetime.strptime(str(ts_str), "%Y-%m-%d %H:%M:%S")
             except (ValueError, TypeError):
                 return None
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+        return ts
 
     def _load_detectors(self):
         """Register all available detectors."""
@@ -143,7 +150,12 @@ class RiskEngine:
                 "mule": MuleDetector(),
                 "layering": LayeringDetector(),
                 "cycle": CycleDetector(),
-                "structuring": StructuringDetector(),
+                "structuring": StructuringDetector(
+                    config={
+                        "threshold": settings.STRUCTURING_THRESHOLD,
+                        "time_window_hours": settings.STRUCTURING_WINDOW_HOURS,
+                    }
+                ),
                 "velocity": VelocityDetector(),
                 "anomaly": AnomalyScorer(),
                 "counterparty": CounterpartyDetector(),

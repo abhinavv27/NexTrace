@@ -26,7 +26,7 @@ app = FastAPI(
     lifespan=lifespan,
     docs_url="/docs" if settings.DEMO_MODE else None,
     redoc_url="/redoc" if settings.DEMO_MODE else None,
-    debug=True,
+    debug=settings.DEMO_MODE,
 )
 
 
@@ -48,7 +48,12 @@ request_counts: dict = defaultdict(list)
 @app.middleware("http")
 async def rate_limiter(request: Request, call_next):
     if request.url.path in ("/api/v1/auth/login", "/api/v1/datasets/upload"):
-        client_ip = request.client.host if request.client else "unknown"
+        forwarded_for = request.headers.get("x-forwarded-for")
+        client_ip = (
+            forwarded_for.split(",")[0].strip()
+            if forwarded_for
+            else (request.client.host if request.client else "unknown")
+        )
         now = time.time()
         request_counts[client_ip] = [t for t in request_counts[client_ip] if now - t < 60]
         max_requests = 10 if "/login" in request.url.path else 30

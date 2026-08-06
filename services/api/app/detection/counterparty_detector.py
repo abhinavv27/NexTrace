@@ -1,6 +1,6 @@
 """Sudden counterparty expansion detector."""
 import logging
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Dict, List, Optional
 
 from app.detection.base_detector import BaseDetector
@@ -37,7 +37,7 @@ class CounterpartyDetector(BaseDetector):
         if not transactions or len(transactions) < self.min_new_counterparties:
             return None
 
-        now = self.reference_time or datetime.utcnow()
+        now = self.reference_time or self._utcnow()
         expansion_start = now - timedelta(days=self.expansion_window_days)
         baseline_start = now - timedelta(days=self.baseline_days)
 
@@ -107,14 +107,3 @@ class CounterpartyDetector(BaseDetector):
             "source_transaction_ids": recent_tx_ids[:20],
             "version": self.version,
         }
-
-    def _parse_ts(self, ts_str: str) -> Optional[datetime]:
-        if not ts_str:
-            return None
-        try:
-            return datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-        except (ValueError, AttributeError):
-            try:
-                return datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S")
-            except (ValueError, TypeError):
-                return None

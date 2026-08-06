@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response, status
 from sqlalchemy import text
 
 from app.db.session import engine
@@ -19,7 +19,7 @@ def health_check():
 
 
 @router.get("/ready", response_model=HealthResponse)
-def readiness_check():
+def readiness_check(response: Response):
     db_ok = False
     try:
         with engine.connect() as conn:
@@ -28,6 +28,8 @@ def readiness_check():
     except Exception:
         db_ok = False
 
+    if not db_ok:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return HealthResponse(
         status="ready" if db_ok else "degraded",
         version="0.1.0",

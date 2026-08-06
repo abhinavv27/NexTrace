@@ -44,6 +44,17 @@ class CaseService:
             .all()
         )
 
+    # Fields callers are allowed to change via update_case; anything else is
+    # rejected instead of being blindly set via setattr.
+    CASE_UPDATABLE_FIELDS = {
+        "title",
+        "status",
+        "severity",
+        "assigned_to",
+        "primary_account_id",
+    }
+    CASE_STATUS_VALUES = {"open", "under_review", "closed"}
+
     @staticmethod
     def update_case(
         case_id: str, updates: dict, db: Session
@@ -52,8 +63,11 @@ class CaseService:
         if not case:
             return None
         for key, value in updates.items():
-            if hasattr(case, key):
-                setattr(case, key, value)
+            if key not in CaseService.CASE_UPDATABLE_FIELDS or value is None:
+                continue
+            if key == "status" and value not in CaseService.CASE_STATUS_VALUES:
+                continue
+            setattr(case, key, value)
         db.commit()
         db.refresh(case)
         return case

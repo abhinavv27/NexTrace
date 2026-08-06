@@ -1,6 +1,7 @@
 """Mule/funnel account detection."""
+import bisect
 import logging
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Dict, List, Optional
 
 from app.detection.base_detector import BaseDetector
@@ -40,7 +41,7 @@ class MuleDetector(BaseDetector):
         if not transactions:
             return None
 
-        now = self.reference_time or datetime.utcnow()
+        now = self.reference_time or self._utcnow()
         incoming = [tx for tx in transactions if tx.get("receiver_account_id") == account_id]
         outgoing = [tx for tx in transactions if tx.get("sender_account_id") == account_id]
 
@@ -93,34 +94,51 @@ class MuleDetector(BaseDetector):
 
         short_holding_score = 0
         if incoming and outgoing:
+            # For each incoming transfer, find outgoing transfers that happen
+            # shortly after it. Binary-search on sorted outgoing timestamps
+            # instead of the O(incoming * outgoing) nested loop.
+            out_entries = []
+            for out_tx in outgoing:
+                out_ts = self._parse_ts(out_tx.get("timestamp", ""))
+                if out_ts:
+                    out_entries.append((out_ts, out_tx))
+            out_entries.sort(key=lambda e: e[0])
+            out_times = [e[0] for e in out_entries]
+
             holding_times = []
             for in_tx in incoming:
                 in_ts = self._parse_ts(in_tx.get("timestamp", ""))
                 if not in_ts:
                     continue
-                for out_tx in outgoing:
-                    out_ts = self._parse_ts(out_tx.get("timestamp", ""))
-                    if not out_ts:
-                        continue
-                    if out_ts > in_ts:
-                        delta = (out_ts - in_ts).total_seconds() / 3600
-                        if delta < self.short_holding_hours:
-                            holding_times.append(delta)
+                idx = bisect.bisect_right(out_times, in_ts)
+                while idx < len(out_times):
+                    delta = (out_times[idx] - in_ts).total_seconds() / 3600
+                    if delta >= self.short_holding_hours:
+                        break
+                    holding_times.append(delta)
+                    idx += 1
             if holding_times:
                 avg_holding = sum(holding_times) / len(holding_times)
                 short_holding_score = max(
                     0, 1 - avg_holding / self.short_holding_hours
                 )
 
-        account_age_days = None
-        for tx in transactions:
-            ts = self._parse_ts(tx.get("timestamp", ""))
-            if ts:
-                age = (now - ts).days
-                if age is not None and (account_age_days is None or age < account_age_days):
-                    account_age_days = age
-        if account_age_days is None:
-            account_age_days = 365
+        # Account age = time since the account's FIRST activity, using the
+        # dataset's own reference clock. Previously this minimized
+        # (now - tx_ts), i.e. the account's most recent activity, so any
+        # recently-active account (even a decade old) looked brand new.
+        account_age_days = 365
+        all_ts = [
+            ts
+            for ts in (
+                self._parse_ts(tx.get("timestamp", "")) for tx in transactions
+            )
+            if ts
+        ]
+        if all_ts:
+            age = (now - min(all_ts)).days
+            if 0 <= age <= 365 * 10:
+                account_age_days = age
 
         new_account_score = 0
         if account_age_days < 30 and incoming_total > 10000:
@@ -191,14 +209,3 @@ class MuleDetector(BaseDetector):
             "source_transaction_ids": list(set(source_tx_ids)),
             "version": self.version,
         }
-
-    def _parse_ts(self, ts_str: str) -> Optional[datetime]:
-        if not ts_str:
-            return None
-        try:
-            return datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-        except (ValueError, AttributeError):
-            try:
-                return datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S")
-            except (ValueError, TypeError):
-                return None

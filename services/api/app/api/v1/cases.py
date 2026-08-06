@@ -1,14 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_db
 from app.core.security import get_current_user
+from app.models.investigation import InvestigationCase
 from app.schemas.case import (
     CaseCreate,
     CaseDetailResponse,
     CaseNoteCreate,
     CaseNoteResponse,
     CaseResponse,
+    CaseUpdate,
 )
 from app.reports.service import ReportService
 from app.services.case_service import CaseService
@@ -18,12 +20,13 @@ router = APIRouter(prefix="/cases", tags=["cases"])
 
 @router.get("")
 def list_cases(
-    skip: int = 0,
-    limit: int = 20,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     cases = CaseService.list_cases(db, skip=skip, limit=limit)
+    total = db.query(InvestigationCase).count()
     return {
         "items": [
             CaseResponse(
@@ -37,7 +40,7 @@ def list_cases(
             )
             for c in cases
         ],
-        "total": len(cases),
+        "total": total,
     }
 
 
@@ -75,11 +78,11 @@ def get_case(
 @router.patch("/{case_id}")
 def update_case(
     case_id: str,
-    updates: dict,
+    updates: CaseUpdate,
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    case = CaseService.update_case(case_id, updates, db)
+    case = CaseService.update_case(case_id, updates.model_dump(exclude_unset=True), db)
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
     return {

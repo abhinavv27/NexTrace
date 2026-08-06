@@ -20,5 +20,5 @@ class AlertResponse(BaseModel):
 class AlertListResponse(BaseModel):
     items: list[AlertResponse]
     total: int
-    page: int
-    page_size: int
+    skip: int
+    limit: int

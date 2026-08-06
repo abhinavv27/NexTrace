@@ -32,7 +32,7 @@ class GraphService:
         for acc in all_accounts:
             if acc:
                 account_metrics[acc] = self.builder.get_account_metrics(
-                    G, acc
+                    G, acc, centrality
                 )
 
         return {

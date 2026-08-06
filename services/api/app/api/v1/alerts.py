@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_db
@@ -27,18 +29,20 @@ def _reason_codes(reason_codes_json) -> list[str]:
 
 @router.get("", response_model=AlertListResponse)
 def list_alerts(
-    page: int = 1,
-    page_size: int = 20,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    severity: str | None = Query(None, description="Filter by severity (critical/high/medium/low)"),
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    skip = (page - 1) * page_size
-    total = db.query(DetectionEvent).count()
+    query = db.query(DetectionEvent)
+    if severity:
+        query = query.filter(DetectionEvent.severity.ilike(severity))
+    total = query.count()
     alerts = (
-        db.query(DetectionEvent)
-        .order_by(DetectionEvent.created_at.desc())
+        query.order_by(DetectionEvent.created_at.desc())
         .offset(skip)
-        .limit(page_size)
+        .limit(limit)
         .all()
     )
     return AlertListResponse(
@@ -57,8 +61,8 @@ def list_alerts(
             for a in alerts
         ],
         total=total,
-        page=page,
-        page_size=page_size,
+        skip=skip,
+        limit=limit,
     )
 
 
@@ -100,13 +104,9 @@ def create_case_from_alert(
         created_by=current_user.get("sub", ""),
         status="open",
         risk_score=alert.risk_score,
+        case_number=f"TG-{uuid.uuid4().hex[:8].upper()}",
     )
-    import uuid
-    case.case_number = f"TG-{uuid.uuid4().hex[:8].upper()}"
     db.add(case)
-    db.commit()
-    db.refresh(case)
-
     evidence = CaseEvidence(
         case_id=case.id,
         event_id=alert.id,
@@ -114,7 +114,15 @@ def create_case_from_alert(
         description=f"Created from alert {alert.event_type} on {alert.entity_type}:{alert.entity_id}",
     )
     db.add(evidence)
-    db.commit()
+
+    try:
+        # Single transaction: case + evidence are committed atomically so a
+        # failure on one does not leave the other in a half-persisted state.
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Failed to create case from alert")
+    db.refresh(case)
 
     return {
         "message": "Case created from alert",

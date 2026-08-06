@@ -2,12 +2,13 @@ from sqlalchemy import Column, DateTime, Float, ForeignKey, String, Text, func
 from sqlalchemy.orm import relationship
 
 from app.db.session import Base
+import uuid
 
 
 class GeneratedReport(Base):
     __tablename__ = "generated_reports"
 
-    id = Column(String(36), primary_key=True)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     case_id = Column(String(36), ForeignKey("investigation_cases.id"), nullable=False)
     report_type = Column(String(50), nullable=False, server_default="investigation")
     format = Column(String(10), nullable=False, server_default="json")

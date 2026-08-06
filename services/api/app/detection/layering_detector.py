@@ -1,7 +1,6 @@
 """Multi-hop layering detection."""
 import logging
 from collections import defaultdict
-from datetime import datetime
 from typing import Dict, List, Optional
 
 from app.detection.base_detector import BaseDetector
@@ -77,9 +76,16 @@ class LayeringDetector(BaseDetector):
 
         global_chains: Dict[str, List[Dict]] = {}
         MAX_CHAINS = 20000
+        MAX_CHAIN_NODES = 100000
+        node_budget = {"remaining": MAX_CHAIN_NODES}
 
         def dfs(current: str, chain: List[Dict], depth: int, visited: set):
-            if len(global_chains) >= MAX_CHAINS or depth > 6:
+            node_budget["remaining"] -= 1
+            if (
+                len(global_chains) >= MAX_CHAINS
+                or node_budget["remaining"] <= 0
+                or depth > 6
+            ):
                 return
             if depth >= self.min_chain_length:
                 chain_key = "->".join(
@@ -277,14 +283,3 @@ class LayeringDetector(BaseDetector):
             return 0
         avg_gap = sum(gaps) / len(gaps)
         return max(0, 1 - avg_gap / self.max_chain_gap_hours)
-
-    def _parse_ts(self, ts_str: str) -> Optional[datetime]:
-        if not ts_str:
-            return None
-        try:
-            return datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-        except (ValueError, AttributeError):
-            try:
-                return datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S")
-            except (ValueError, TypeError):
-                return None

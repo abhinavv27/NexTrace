@@ -1,7 +1,6 @@
 """Circular flow detection."""
 import logging
 from collections import defaultdict
-from datetime import datetime
 from typing import Dict, List, Optional
 
 from app.detection.base_detector import BaseDetector
@@ -300,14 +299,3 @@ class CycleDetector(BaseDetector):
                     tx_ids.append(tx.get("id", ""))
                     break
         return tx_ids
-
-    def _parse_ts(self, ts_str: str) -> Optional[datetime]:
-        if not ts_str:
-            return None
-        try:
-            return datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-        except (ValueError, AttributeError):
-            try:
-                return datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S")
-            except (ValueError, TypeError):
-                return None
