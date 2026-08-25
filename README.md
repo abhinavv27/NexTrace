@@ -323,9 +323,9 @@ The backend suite includes a **ground-truth calibration test** that locks in det
 
 ## 👥 Team
 
-Built by **Team 3CC**
+Built by **Team 4CC**
 
-**Abhinav Chauhan** · **Alekhya Mazumdar** · **Dipayan Basu**
+**Abhinav Chauhan** · **Alekhya Mazumdar** · **Dipayan Basu** · **Adrit Das**
 
 ---
 
